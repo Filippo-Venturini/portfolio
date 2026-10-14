@@ -6,6 +6,17 @@ import Head from "next/head";
 export default function Home() {
     const experiences = [
         {
+            logo: "/hfarm_logo.png",
+            title: "H-FARM",
+            position: "AI & Signal Processing Engineer",
+            description: [
+                "Part of the team leading AI development at H-EALTH, H-FARM's new healthtech division.",
+                "Working on local LLM systems running on-premise, edge AI and robotic applications."
+            ],
+            dates: "October 2026 - Present",
+            link: "https://www.h-farm.com/"
+        },
+        {
             logo: "/reply_logo.jpg",
             title: "Blue Reply IT",
             position: "AI Software Engineer",
@@ -14,7 +25,7 @@ export default function Home() {
                 "Fine-tuned an LLM (Qwen) via SFT+DPO for Text-to-SQL generation on a complex automotive schema (~50 tables), reaching 70% execution accuracy vs. a 30% baseline — deployed in production for internal data querying.",
                 "Built a real-time clustering system (Spring Boot, K8s, AWS, MongoDB) for road events powering autonomous driving features across 1M+ vehicles — 85% latency reduction, scaling to 30k+ daily events."
             ],
-            dates: "October 2024 - Present",
+            dates: "October 2024 - October 2026",
             link: "https://www.reply.com/blue-reply/it/"
         },
         {
@@ -143,7 +154,7 @@ export default function Home() {
                             Hi, I&#39;m <span className="text-customColor">Filippo</span>
                         </h1>
                         <p className="text-base md:text-lg">
-                            AI Software Engineer. I build multi-agent systems and AI pipelines. Open source author, published researcher and hackathon enjoyer. 🤖🚀
+                            AI Engineer. I build multi-agent systems and AI pipelines, now working on edge AI and robotics. Open source author, published researcher and hackathon enjoyer. 🤖🚀
                         </p>
                     </div>
 
@@ -167,9 +178,11 @@ export default function Home() {
             <section className="text-center max-w-xl">
                 <h2 className="text-xl font-semibold text-start">About <span className="text-customColor">Me</span></h2>
                 <p className="mb-4 text-md text-gray-600 text-start">
-                    Hey! I'm Filippo, currently working as an AI Software Engineer at Blue Reply,
-                    where I build agentic AI and multi-agent systems. Before, I worked on 
-                    backend infrastructure for autonomous vehicles at scale.
+                    Hey! I'm Filippo, AI & Signal Processing Engineer at H-FARM, part of the team
+                    leading AI development at H-EALTH, its new healthtech division. We work on
+                    local LLMs, edge AI and robotics.
+                    Before that, at Blue Reply, I built multi-agent systems, fine-tuned LLMs and
+                    worked on backend infrastructure for autonomous vehicles at scale.
                     In my spare time I maintain CtxVault, an open source memory layer for AI agents.
                 </p>
                 <h2 className="text-xl font-semibold mt-4 mb-2 text-start">Work <span className="text-customColor">Experience</span></h2>
