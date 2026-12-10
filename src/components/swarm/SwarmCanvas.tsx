@@ -9,12 +9,25 @@ const LOCK_MS = 9000;
 
 type Agent = { x: number; y: number; vx: number; vy: number };
 
-export function SwarmCanvas() {
+type SwarmCanvasProps = {
+  /** Classes sizing the canvas; defaults to the hero band. */
+  canvasClassName?: string;
+  /** Show the shape picker buttons. */
+  controls?: boolean;
+  /** Shape shown first. */
+  initialForm?: SwarmForm;
+};
+
+export function SwarmCanvas({
+  canvasClassName = "block h-[clamp(300px,46vh,560px)] w-full",
+  controls = true,
+  initialForm = "ai",
+}: SwarmCanvasProps = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [form, setForm] = useState<SwarmForm>("ai");
+  const [form, setForm] = useState<SwarmForm>(initialForm);
 
   // Mutable animation state, kept out of React renders.
-  const formRef = useRef<SwarmForm>("ai");
+  const formRef = useRef<SwarmForm>(initialForm);
   const lockRef = useRef(false);
   const lastSwitchRef = useRef(0);
   const mouseRef = useRef<{ x: number; y: number } | null>(null);
@@ -151,9 +164,10 @@ export function SwarmCanvas() {
         ref={canvasRef}
         onMouseMove={onMove}
         onMouseLeave={() => (mouseRef.current = null)}
-        className="block h-[clamp(300px,46vh,560px)] w-full"
+        className={canvasClassName}
         aria-hidden
       />
+      {controls && (
       <div className="absolute inset-x-0 bottom-4">
         <div className="mx-auto flex max-w-[1200px] gap-[6px] px-6 font-mono text-[11px] uppercase tracking-[.04em] sm:px-10">
           {FORMS.map((f) => {
@@ -176,6 +190,7 @@ export function SwarmCanvas() {
           })}
         </div>
       </div>
+      )}
     </div>
   );
 }
