@@ -6,7 +6,7 @@ export function Hero() {
   return (
     <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-10 px-6 sm:grid-cols-[minmax(0,1fr)_180px] sm:px-10">
       <div className="pt-11 sm:pb-10">
-        <h1 className="text-[36px] font-bold leading-none tracking-[-.03em] sm:text-[44px]">
+        <h1 className="inline-block text-[36px] font-bold leading-none tracking-[-.03em] sm:text-[44px]">
           Hi, I&apos;m <span className="grad-text">Filippo</span>
         </h1>
         <p className="mt-[18px] max-w-[620px] text-pretty text-[17px] leading-[1.45] text-muted sm:text-[19px]">

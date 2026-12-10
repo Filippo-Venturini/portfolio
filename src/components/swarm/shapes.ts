@@ -8,7 +8,7 @@ export const STAGE_W = 1100;
 export const STAGE_H = 420;
 
 export type SwarmForm = "robotics" | "ai" | "space" | "science";
-export const FORMS: SwarmForm[] = ["robotics", "ai", "space", "science"];
+export const FORMS: SwarmForm[] = ["ai", "robotics", "space", "science"];
 
 export type Pt = {
   x: number;
@@ -54,6 +54,22 @@ export function uRing(n: number): Pt[] {
       const x = Math.cos(a);
       const z = Math.sin(a);
       o.push({ x, y: 0, z, nx: x, ny: 0, nz: z });
+    }
+    return o;
+  });
+}
+
+/** Filled disc in the XZ plane (concentric rings), radius 1. */
+export function uDisc(nr: number, per: number): Pt[] {
+  return prim("d" + nr + "_" + per, () => {
+    const o: Pt[] = [];
+    for (let k = 1; k <= nr; k++) {
+      const r = k / nr;
+      const n = Math.max(6, Math.round(per * r));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.283 + k * 0.3;
+        o.push({ x: Math.cos(a) * r, y: 0, z: Math.sin(a) * r, nx: 0, ny: -1, nz: 0 });
+      }
     }
     return o;
   });
@@ -216,19 +232,6 @@ function stars(ew: number, eh: number): Pt[] {
   });
 }
 
-/** Perspective floor grid across the whole stage width (robotics backdrop), at ground level y=152. */
-function floorGrid(ew: number): Pt[] {
-  const bw = Math.ceil(ew / 50) * 50;
-  return prim(`floor_${bw}`, () => {
-    const o: Pt[] = [];
-    const step = 64;
-    for (let z = -330; z <= 300; z += step)
-      for (let x = -bw * 0.7; x <= bw * 0.7; x += step)
-        o.push({ x, y: 152, z, nx: 0, ny: -1, nz: 0, g: 5, a: 0.22 + 0.16 * (z + 330) / 630 });
-    return o;
-  });
-}
-
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Generate the point cloud for `form` at time `t`; ew/eh is the visible stage size in stage units. */
@@ -242,87 +245,65 @@ export function gen(form: SwarmForm, t: number, ew = STAGE_W, eh = STAGE_H): Pt[
   const { sin, cos } = Math;
 
   if (form === "robotics") {
-    // Robotic arm on a base, built around the origin; `ph` de-synchronises the motion.
-    const arm = (ph: number): Pt[] => {
-      const r: Pt[] = [];
-      const push = (pts: Pt[], c: Xf) => {
-        for (const p of xf(pts, c)) r.push(p);
-      };
-      const by = 118;
-      push(uCyl(3, 52), { s: [66, 26, 66], t: [0, by + 2, 0], g: 0 });
-      push(uRing(70), { s: [66, 1, 66], t: [0, by - 11, 0], g: 1 });
-      const a1 = -1.84 - sin(t * 0.55 + ph) * 0.07;
-      const a2 = a1 - 1.3 - sin(t * 0.8 + 1 + ph) * 0.09;
-      const a3 = a2 + 0.95 - sin(t * 0.5 + 2 + ph) * 0.08;
-      const L = [150, 130, 80];
-      const J: number[][] = [[0, by - 11]];
-      [a1, a2, a3].forEach((a, i) => J.push([J[i][0] + cos(a) * L[i], J[i][1] + sin(a) * L[i]]));
-      [a1, a2, a3].forEach((a, i) =>
-        push(uBar(Math.round(L[i] / 4)), { s: [L[i], 22 - i * 3, 22 - i * 3], ops: [["z", a]], t: [J[i][0], J[i][1], 0], g: 0 }),
-      );
-      J.slice(0, 3).forEach((j, i) =>
-        push(uSphere(90), { s: [17 - i, 17 - i, 17 - i], ops: [["x", 1.5708]], t: [j[0], j[1], 0], g: 1 }),
-      );
-      const E = J[3];
-      const open = 0.32 + sin(t * 1.1 + ph) * 0.06;
-      [a3 - open, a3 + open].forEach((a) => {
-        const tip = [E[0] + cos(a) * 36, E[1] + sin(a) * 36];
-        push(uSeg(12), { s: [36, 1, 1], ops: [["z", a]], t: [E[0], E[1], 0], g: 1 });
-        push(uSeg(6), { s: [16, 1, 1], ops: [["z", a3]], t: [tip[0], tip[1], 0], g: 1 });
-      });
-      const C = [E[0] + cos(a3) * 62, E[1] + sin(a3) * 62 + sin(t * 2 + ph) * 5];
-      push(uBox(8), { s: [34, 34, 34], ops: [["y", t * 0.9 + ph], ["x", t * 0.45]], t: [C[0], C[1], 0], g: 1 });
-      return r;
+    // Exploded servo actuator on one shaft, centred on the stage: encoder disc, end cap,
+    // stator with 12 coils, rotor with magnets, harmonic gear, flange, output horn.
+    const ac: Pt[] = [];
+    const push = (pts: Pt[], c: Xf) => {
+      for (const p of xf(pts, c)) ac.push(p);
     };
-    // Arms sit near the screen edges, so the scene spreads over the full width.
-    const armX = clamp(ew / 2 - 150, 430, 820);
-    // Right arm, and a mirrored twin on the left (normals flipped so the shading matches).
-    add(arm(0), { t: [armX, 0, 0] });
-    add(
-      arm(1.7).map((p) => ({ ...p, x: -p.x, nx: -p.nx })),
-      { t: [-armX, 0, 0] },
-    );
-
-    // Factory floor: perspective dot grid under everything.
-    add(floorGrid(ew), {});
-
-    // Quadcopter drone, built around the origin.
-    const drone = (ph: number): Pt[] => {
-      const r: Pt[] = [];
-      const push = (pts: Pt[], c: Xf) => {
-        for (const p of xf(pts, c)) r.push(p);
-      };
-      push(uSphere(60), { s: [18, 9, 18] });
-      (
-        [
-          [1, 1],
-          [1, -1],
-          [-1, 1],
-          [-1, -1],
-        ] as const
-      ).forEach(([u, v], k) => {
-        push(uSeg(14), { s: [68, 1, 1], ops: [["y", -Math.atan2(v, u)]] });
-        push(uRing(34), { s: [30, 1, 30], t: [u * 48, -5, v * 48] });
-        const b = t * 14 + k + ph;
-        push(uSeg(10), { s: [28, 1, 1], ops: [["y", b]], t: [u * 48, -6, v * 48], g: 1 });
-        push(uSeg(10), { s: [28, 1, 1], ops: [["y", b + 3.1416]], t: [u * 48, -6, v * 48], g: 1 });
-      });
-      return r;
-    };
-    // Two smaller drones hovering in the middle. Each arm reaches ~306 units inward from its
-    // base (gripper + cube, with sway), and a drone spans ~55 units, so drone centres stay
-    // within |x| <= armX - 361: one roams the left half of that gap, the other the right half.
-    const free = Math.max(60, armX - 361);
-    add(drone(0), {
-      s: [0.62, 0.62, 0.62],
-      ops: [["z", sin(t * 0.6) * 0.12], ["x", 0.55]],
-      t: [-free * 0.5 + sin(t * 0.23) * free * 0.5, -70 + sin(t * 0.41) * 50 + sin(t * 1.9) * 3, 0],
-    });
-    add(drone(2.1), {
-      s: [0.62, 0.62, 0.62],
-      ops: [["z", sin(t * 0.5 + 1.3) * 0.12], ["x", 0.55]],
-      t: [free * 0.5 + sin(t * 0.29 + 2) * free * 0.5, 40 + sin(t * 0.37 + 1) * 50 + sin(t * 2.3) * 3, 0],
-    });
+    const PI = Math.PI;
+    const TAU = 2 * PI;
+    const spin = t * 0.6;
+    const E = 1.7; // stretch along the shaft: parts sit further apart
+    push(uCyl(34, 8), { s: [5, 300 * E, 5], t: [0, -10 * E, 0], g: 1 }); // shaft (ties the parts together)
+    // encoder disc with alternating ticks
+    push(uRing(48), { s: [26, 1, 26], t: [0, -150 * E, 0], g: 0 });
+    for (let k = 0; k < 64; k++) {
+      const q = (k / 64) * TAU + spin;
+      const r = k % 2 ? 30 : 34;
+      ac.push({ x: cos(q) * r, y: -150 * E, z: sin(q) * r, nx: 0, ny: -1, nz: 0, g: 1 });
+    }
+    // end cap
+    push(uDisc(4, 20), { s: [44, 1, 44], t: [0, -110 * E, 0], g: 0 });
+    push(uCyl(1, 64), { s: [44, 8, 44], t: [0, -110 * E + 4, 0], g: 0 });
+    // stator with 12 coils
+    push(uCyl(2, 60), { s: [46, 34, 46], t: [0, -60 * E, 0], g: 0 });
+    for (let k = 0; k < 12; k++) {
+      const q = (k / 12) * TAU;
+      push(uCyl(2, 10), { s: [6, 18, 6], ops: [["z", PI / 2], ["y", -q]], t: [cos(q) * 32, -60 * E, sin(q) * 32], g: 1 });
+    }
+    // rotor with magnets
+    push(uCyl(4, 40), { s: [22, 36, 22], ops: [["y", spin]], t: [0, -5 * E, 0], g: 0 });
+    for (let k = 0; k < 8; k++) {
+      const q = (k / 8) * TAU + spin;
+      push(uSeg(5), { s: [30, 1, 1], ops: [["z", PI / 2]], t: [cos(q) * 24, -5 * E - 15, sin(q) * 24], g: 1 });
+    }
+    // harmonic gear: toothed outer ring, inner ring and spokes
+    push(uRing(72), { s: [40, 1, 40], t: [0, 45 * E, 0], g: 0 });
+    for (let k = 0; k < 48; k++) {
+      const q = (k / 48) * TAU - spin * 0.3;
+      const r = k % 2 ? 43 : 48;
+      ac.push({ x: cos(q) * r, y: 45 * E, z: sin(q) * r, nx: cos(q), ny: 0, nz: sin(q), g: 1 });
+    }
+    push(uRing(60), { s: [34, 1, 34], t: [0, 45 * E, 0], g: 0 });
+    for (let k = 0; k < 6; k++) {
+      const q = (k / 6) * TAU - spin * 0.3;
+      push(uSeg(6), { s: [26, 1, 1], ops: [["y", -q]], t: [cos(q) * 8, 45 * E, sin(q) * 8], g: 0 });
+    }
+    // flange with bolt holes
+    push(uDisc(3, 24), { s: [40, 1, 40], t: [0, 90 * E, 0], g: 0 });
+    push(uCyl(1, 60), { s: [40, 8, 40], t: [0, 90 * E + 4, 0], g: 0 });
+    for (let k = 0; k < 6; k++) {
+      const q = (k / 6) * TAU + 0.5;
+      push(uRing(10), { s: [4, 1, 4], t: [cos(q) * 30, 90 * E, sin(q) * 30], g: 1 });
+    }
+    // output horn
+    [0, PI].forEach((off) => push(uBar(7), { s: [48, 9, 9], ops: [["y", -spin * 0.3 + off]], t: [0, 130 * E, 0], g: 0 }));
+    // Lay the shaft horizontally, with a mild turn towards the viewer and a slight downward tilt,
+    // so the stretched assembly spans the stage width.
+    // The turn towards the viewer (~0.8 rad) opens up the discs so they read as circles.
+    const sc = Math.min(1.5, (ew * 0.85) / (300 * E));
+    add(ac, { s: [sc, sc, sc], ops: [["z", PI / 2], ["y", -0.8 + sin(t * 0.15) * 0.1], ["x", 0.12]], t: [0, 0, 0] });
   } else if (form === "ai") {
     const chip = prim("chip", () => {
       const r: Pt[] = [];
@@ -496,6 +477,13 @@ export const PALETTES: Record<number, string[]> = {
 
 export type Target = [number, number, string, number]; // x, y, color, alpha
 
+/** Colour and alpha of a point from its normal (simple directional light) and group palette. */
+export function shade(p: Pt): [string, number] {
+  const lit = -p.nx * 0.5 - p.ny * 0.35 + p.nz * 0.75;
+  const ci = Math.max(0, Math.min(7, Math.floor(((lit + 1) / 2) * 7.99)));
+  return [PALETTES[p.g ?? 0][ci], p.a !== undefined ? p.a : p.nz < -0.15 ? 0.4 : 1];
+}
+
 /**
  * Project the generated cloud to 2D targets, one per agent (cycling if fewer points).
  * `k` scales the stage (e.g. devicePixelRatio, or < 1 to shrink on narrow screens);
@@ -510,9 +498,8 @@ export function dynTargets(form: SwarmForm, t: number, W: number, H: number, N: 
     // Cycle through the points when agents outnumber them; spread evenly when points outnumber agents.
     const p = M[L > N ? Math.floor((i * L) / N) : i % L];
     const s = (p.flat ? 1 : 1 + p.z / 900) * k;
-    const lit = -p.nx * 0.5 - p.ny * 0.35 + p.nz * 0.75;
-    const ci = Math.max(0, Math.min(7, Math.floor(((lit + 1) / 2) * 7.99)));
-    out[i] = [cx + p.x * s, cy + p.y * s, PALETTES[p.g ?? 0][ci], p.a !== undefined ? p.a : p.nz < -0.15 ? 0.4 : 1];
+    const [color, alpha] = shade(p);
+    out[i] = [cx + p.x * s, cy + p.y * s, color, alpha];
   }
   return out;
 }

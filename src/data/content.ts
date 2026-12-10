@@ -3,9 +3,9 @@ export type TimelineEntry = {
   title: string; // role or degree
   org: string; // company or school
   dates: string;
-  link: string;
+  link?: string;
   bullets: string[]; // supports **bold** markers
-  badge?: { label: string; value: string };
+  badge?: string;
   /** How the logo sits in its 52px tile: "cover" fills the tile edge to edge (no white frame). */
   logoFit?: "contain" | "cover";
   /** Scale factor for a "contain" logo whose artwork has too much padding. */
@@ -33,18 +33,19 @@ export const work: TimelineEntry[] = [
     org: "H-FARM",
     title: "AI & Signal Processing Engineer",
     dates: "Oct 2026 – Present",
-    link: "https://www.h-farm.com/",
+    link: "https://www.h-farm.com/en",
     bullets: [
       "Part of the team leading **AI development at H-EALTH**, H-FARM's new healthtech division.",
       "Working on **local LLM systems** running on-premise, **edge AI** and **robotic applications**.",
     ],
   },
   {
-    logo: "/reply_logo.jpg",
-    org: "Blue Reply IT",
+    logo: "/reply_logo.png",
+    logoFit: "cover",
+    org: "Reply",
     title: "AI Software Engineer",
     dates: "Oct 2024 – Oct 2026",
-    link: "https://www.reply.com/blue-reply/it/",
+    link: "https://www.reply.com/en",
     bullets: [
       "Designed a **multi-agent system** (LangGraph, Python) for automated end-to-end **JUnit test generation** from GitLab issues. Adopted by 2+ engineering teams within 3 months, saving **~60 QA hours/quarter** and fully replacing manual workflows.",
       "**Fine-tuned an LLM** (Qwen) via SFT+DPO for **Text-to-SQL** generation on a complex automotive schema (~50 tables), reaching **70% execution accuracy** vs. a 30% baseline — deployed in production for internal data querying.",
@@ -53,22 +54,24 @@ export const work: TimelineEntry[] = [
   },
   {
     logo: "/ctx_vault.svg",
-    logoZoom: 1.45,
+    logoZoom: 2.1,
     org: "CtxVault",
     title: "Open Source Author & Maintainer",
     dates: "Dec 2025 – Present",
-    link: "https://github.com/Filippo-Venturini/ctxvault",
+    link: "https://filippo-venturini.github.io/ctxvault/",
     bullets: [
-      "Built a **local memory infrastructure for AI agents** — typed vaults (semantic + procedural), structural isolation, and persistent cross-session retrieval via **vector search** (FastAPI, ChromaDB, Python).",
-      "Shipped to **PyPI** with **MCP server** support out of the box; **3.5k+ total downloads**, 35+ GitHub stars in the first week.",
+      "Built an open source **memory infrastructure for AI agents**, modelling three kinds of memory: what an agent **knows**, how it **acts** and what **changed over time**. Fully local, no cloud.",
+      "Engineered **semantic retrieval**, **time-aware facts** that can be rewound to any past date, and **per-agent access control** across multi-agent systems, exposed via **MCP**, HTTP API, Python and CLI.",
+      "**20 releases**, **17k+ downloads**, **70+ GitHub stars** and **10 contributors**; listed on the **official MCP registry**.",
     ],
   },
   {
-    logo: "/spot_logo.jpg",
+    logo: "/spot_logo.svg",
+    logoZoom: 1.5,
     org: "SPOT Software",
     title: "Software Engineer, Intern",
     dates: "Feb 2022 – Apr 2022",
-    link: "https://www.spotdigitalmadesimple.com/it/",
+    link: "https://www.spot.it/en",
     bullets: [
       "Developed modular web applications using **Angular microfrontends**, enabling independent deployment pipelines across feature teams.",
       "Implemented async data flows with **RxJS streams** and leveraged **functional programming patterns** (immutability, pure functions, monadic composition) to reduce side effects and improve code testability.",
@@ -90,14 +93,15 @@ export const work: TimelineEntry[] = [
 
 export const education: TimelineEntry[] = [
   {
-    logo: "/unibo_logo.jpg",
+    logo: "/unibo_logo.png",
+    logoZoom: 1.35,
     org: "University of Bologna",
     title: "MSc in Computer Science and Engineering",
-    badge: { label: "Final mark", value: "110/110 cum laude" },
+    badge: "110/110 cum laude",
     dates: "2022 – 2024",
     link: "https://corsi.unibo.it/2cycle/ComputerScienceEngineering",
     bullets: [
-      "Thesis focused on **decentralized multi-agent reinforcement learning via GNNs**, leading to a **published research paper**.",
+      "Thesis on **decentralized multi-agent reinforcement learning with GNNs**: swarm policies trained on 10 agents keep coordinating teams **up to 3x larger with no retraining** (PyTorch Geometric). Published in the journal **AI (MDPI), 2025**.",
     ],
   },
   {
@@ -108,14 +112,15 @@ export const education: TimelineEntry[] = [
     dates: "Sep 2023 – Feb 2024",
     link: "https://www.upc.edu/en",
     bullets: [
-      "Coursework in **Computer Graphics, VR/AR and Cognitive Interaction with Robots**; built real-time simulations in C++, **AR/VR apps in Unity** and a MediaPipe pose-matching browser game.",
+      "Coursework in **Computer Graphics, VR/AR and Cognitive Interaction with Robots**. Built real-time physics simulations in C++, **AR/VR apps in Unity** at 60 FPS, and a **MediaPipe pose-matching game** with **>90% accuracy** at <100 ms latency.",
     ],
   },
   {
-    logo: "/unibo_logo.jpg",
+    logo: "/unibo_logo.png",
+    logoZoom: 1.35,
     org: "University of Bologna",
     title: "BSc in Computer Science and Engineering",
-    badge: { label: "Final mark", value: "110/110 cum laude" },
+    badge: "110/110 cum laude",
     dates: "2019 – 2022",
     link: "https://corsi.unibo.it/1cycle/ComputerScienceEngineering",
     bullets: [
@@ -124,13 +129,55 @@ export const education: TimelineEntry[] = [
   },
 ];
 
+export type Hackathon = {
+  logo: string;
+  logoFit?: "contain" | "cover";
+  logoZoom?: number;
+  event: string;
+  title: string;
+  challenge: string; // supports **bold** markers
+  impact: string;
+  link?: string;
+};
+
+export const hackathons: Hackathon[] = [
+  {
+    logo: "/nasa_logo.jpg",
+    event: "NASA Space Apps Challenge 2025",
+    title: "ARGUS: asteroid impact & deflection simulator",
+    challenge:
+      "Built a **3D physics engine** (Three.js, Node.js) for **asteroid orbital dynamics**, impact effects and **kinetic impactor deflection**, fed with real NEO data from NASA's NeoWs API.",
+    impact:
+      "Delivered a **real-time decision-support tool** for kinetic impactor trajectory optimization, turning physical simulation into visual outputs for non-technical stakeholders.",
+  },
+  {
+    logo: "/datapizza_logo.jpg",
+    event: "Datapizza Challenge",
+    title: "Autonomous multi-agent restaurant ecosystem",
+    challenge:
+      "Engineered an **autonomous multi-agent restaurant** in a competitive multi-team simulation, with **closed-bid auctions**, **P2P trading** and dynamic menu generation over **100k+ recipes**.",
+    impact:
+      "Achieved **100x revenue growth** and **2.1x customer volume** through autonomous economic strategy and real-time serving optimization.",
+  },
+  {
+    logo: "/elevenlabs_logo.jpg",
+    logoFit: "cover",
+    event: "ElevenLabs Hackathon by YellowTech",
+    title: "Voice agent for airline customer support",
+    challenge:
+      "Built a **conversational voice agent** on the ElevenLabs platform, connected through **MCP tools** to an airline database.",
+    impact:
+      "Handled **flight information**, **bookings, cancellations and changes** end-to-end, with **escalation to human supervisors** when needed.",
+  },
+];
+
 export const projects: Project[] = [
   {
     name: "CtxVault",
-    kind: "Local Semantic Memory",
-    tags: "RAG, Multi-Agent, Semantic Search, MCP, Python, FastAPI, ChromaDB",
+    kind: "Agent Memory Infrastructure",
+    tags: "Agent Memory, Multi-Agent, MCP, RAG, Python, FastAPI, ChromaDB",
     img: "/ctx_vault.svg",
-    link: "https://github.com/Filippo-Venturini/ctxvault.git",
+    link: "https://github.com/Filippo-Venturini/ctxvault",
   },
   {
     name: "TinyDiff",

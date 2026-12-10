@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FORMS, STAGE_H, STAGE_W, dynTargets, type SwarmForm, type Target } from "./shapes";
 
-const N = 4000;
+const N = 5000;
 const SWITCH_MS = 8000;
 const LOCK_MS = 9000;
 
@@ -11,10 +11,10 @@ type Agent = { x: number; y: number; vx: number; vy: number };
 
 export function SwarmCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [form, setForm] = useState<SwarmForm>("robotics");
+  const [form, setForm] = useState<SwarmForm>("ai");
 
   // Mutable animation state, kept out of React renders.
-  const formRef = useRef<SwarmForm>("robotics");
+  const formRef = useRef<SwarmForm>("ai");
   const lockRef = useRef(false);
   const lastSwitchRef = useRef(0);
   const mouseRef = useRef<{ x: number; y: number } | null>(null);
